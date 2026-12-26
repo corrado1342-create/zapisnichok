@@ -1,1 +1,538 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Записничок</title>
+    
+    <!-- Поддержка PWA (для запуска без рамок браузера) -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="#efe9d0">
+    <meta name="theme-color" content="#efe9d0">
+    
+    <!-- Ссылка на иконку (можно заменить на свою картинку) -->
+    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/app-icons/notepad/main/icon.png">
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/app-icons/notepad/main/icon.png">
 
+    <style>
+        :root {
+            --bg-main: #efe9d0;
+            --bg-item: #f4eed6;
+            --text-color: #2b2b2b;
+            --text-muted: #726b58;
+            --border-color: #dfd8be;
+            --line-color: rgba(215, 206, 175, 0.5);
+            --btn-bg: #607196;
+            --btn-text: #ffffff;
+            --accent-color: #4a597a;
+            --search-bg: #e6dfc4;
+            --line-height: 2.1rem;
+        }
+
+        .dark-theme {
+            --bg-main: #1e1e1e;
+            --bg-item: #252525;
+            --text-color: #e0e0e0;
+            --text-muted: #8e8e8e;
+            --border-color: #333333;
+            --line-color: rgba(60, 60, 60, 0.6);
+            --btn-bg: #4a597a;
+            --btn-text: #ffffff;
+            --accent-color: #7b8cae;
+            --search-bg: #2d2d2d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        /* --- ЭКРАН 1: Список заметок --- */
+        #list-screen {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        header {
+            background-color: var(--bg-main);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .app-title-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .app-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-color);
+        }
+
+        .icon-btn:active {
+            background-color: var(--border-color);
+        }
+
+        .search-bar {
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--search-bg);
+            margin: 8px 16px;
+            border-radius: 8px;
+        }
+
+        .search-bar input {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            font-size: 0.95rem;
+            color: var(--text-color);
+        }
+
+        .items-count {
+            padding: 4px 16px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .notes-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .note-item {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-item);
+            cursor: pointer;
+        }
+
+        .note-item:active {
+            background-color: var(--border-color);
+        }
+
+        .note-icon {
+            margin-right: 14px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+        }
+
+        .note-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .note-title {
+            font-size: 1.05rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-color);
+        }
+
+        .note-date {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-left: 10px;
+            white-space: nowrap;
+        }
+
+        .note-item-delete {
+            padding: 8px;
+            color: #d9534f;
+            display: flex;
+            align-items: center;
+            margin-left: 8px;
+        }
+
+        /* Кнопка "Создать" (плавающая) */
+        .fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            background-color: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .fab:active {
+            transform: scale(0.95);
+        }
+
+        /* --- ЭКРАН 2: Редактор заметки --- */
+        #editor-screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .editor-header {
+            background-color: var(--bg-main);
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .note-title-input {
+            flex: 1;
+            border: none;
+            background: none;
+            outline: none;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text-color);
+            margin: 0 12px;
+            padding: 4px 0;
+        }
+
+        .editor-content-wrapper {
+            flex: 1;
+            position: relative;
+            background-color: var(--bg-item);
+            overflow-y: auto;
+        }
+
+        /* Линованная бумага */
+        .lined-paper {
+            background-image: linear-gradient(var(--line-color) 1px, transparent 1px);
+            background-size: 100% var(--line-height);
+            min-height: 100%;
+            padding: 8px 16px 40px 16px;
+            box-sizing: border-box;
+        }
+
+        .editor-textarea {
+            width: 100%;
+            min-height: 80vh;
+            border: none;
+            background: transparent;
+            outline: none;
+            resize: none;
+            font-size: 1.05rem;
+            line-height: var(--line-height);
+            color: var(--text-color);
+            font-family: inherit;
+            padding: 0;
+        }
+
+        /* Панель инструментов снизу */
+        .editor-toolbar {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 12px;
+            background-color: var(--bg-main);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .toolbar-btn {
+            background: none;
+            border: none;
+            padding: 8px 12px;
+            color: var(--text-color);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .toolbar-btn:active {
+            background-color: var(--border-color);
+        }
+
+        /* Скрытые элементы */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ЭКРАН 1: СПИСОК ЗАМЕТОК -->
+    <div id="list-screen">
+        <header>
+            <div class="app-title-container">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--btn-bg);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                <span class="app-title">Записничок</span>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="toggleTheme()" title="Тёмная тема">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+                <button class="icon-btn" onclick="exportData()" title="Экспорт">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="search-bar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="search-input" placeholder="Поиск заметок..." oninput="renderNotes()">
+        </div>
+
+        <div class="items-count" id="items-count-text">Элементы (0)</div>
+
+        <div class="notes-list" id="notes-list">
+            <!-- Сюда вставляются заметки -->
+        </div>
+
+        <button class="fab" onclick="createNewNote()" title="Новая запись">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+    </div>
+
+    <!-- ЭКРАН 2: РЕДАКТОР ЗАМЕТКИ -->
+    <div id="editor-screen">
+        <div class="editor-header">
+            <button class="icon-btn" onclick="saveAndGoBack()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            </button>
+            <input type="text" id="note-title" class="note-title-input" placeholder="Название заметки...">
+            <button class="icon-btn" onclick="saveAndGoBack()" title="Готово">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #4caf50;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+        </div>
+
+        <div class="editor-content-wrapper">
+            <div class="lined-paper">
+                <textarea id="note-content" class="editor-textarea" placeholder="Пиши сюда..."></textarea>
+            </div>
+        </div>
+
+        <div class="editor-toolbar">
+            <button class="toolbar-btn" onclick="undoText()" title="Назад">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                Назад
+            </button>
+            <button class="toolbar-btn" onclick="insertCurrentDate()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                Дата
+            </button>
+            <button class="toolbar-btn" onclick="deleteCurrentNote()" style="color: #d9534f;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                Удалить
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Данные по умолчанию (если память пуста)
+        const defaultNotes = [
+            { id: 1, title: "Список запчастей", content: "лак для фар\nскоды для пластика\nболты 100\nшланг 100\nгофра 1000", date: "20 дек." },
+            { id: 2, title: "АВОЛИДЕР", content: "Заказ запчастей на вторник:\nФильтры масляные - 5 шт\nПрокладки\nСтяжки пластиковые", date: "27 авг." },
+            { id: 3, title: "Контакты", content: "Валера автосервис: 0971789412\nГарант разборка: 0503001088\nЮра кузовной: 0933156315", date: "22 июл." }
+        ];
+
+        let notes = JSON.parse(localStorage.getItem('my_notepad_notes')) || defaultNotes;
+        let currentNoteId = null;
+        let historyStack = [];
+
+        // Инициализация при загрузке
+        window.addEventListener('DOMContentLoaded', () => {
+            if (localStorage.getItem('dark_theme') === 'true') {
+                document.body.classList.add('dark-theme');
+            }
+            renderNotes();
+
+            // Автосохранение текста в редакторе каждые 3 секунды
+            const textarea = document.getElementById('note-content');
+            textarea.addEventListener('input', () => {
+                if (historyStack[historyStack.length - 1] !== textarea.value) {
+                    historyStack.push(textarea.value);
+                    if (historyStack.length > 20) historyStack.shift();
+                }
+            });
+        });
+
+        function renderNotes() {
+            const listContainer = document.getElementById('notes-list');
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+            listContainer.innerHTML = '';
+
+            const filteredNotes = notes.filter(note => 
+                note.title.toLowerCase().includes(searchVal) || 
+                note.content.toLowerCase().includes(searchVal)
+            );
+
+            document.getElementById('items-count-text').innerText = `Элементы (${filteredNotes.length})`;
+
+            filteredNotes.forEach(note => {
+                const item = document.createElement('div');
+                item.className = 'note-item';
+                item.onclick = () => openNote(note.id);
+
+                item.innerHTML = `
+                    <div class="note-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                    </div>
+                    <div class="note-info">
+                        <div class="note-title">${note.title || "Без названия"}</div>
+                    </div>
+                    <div class="note-date">${note.date}</div>
+                `;
+                listContainer.appendChild(item);
+            });
+        }
+
+        function createNewNote() {
+            const today = new Date();
+            const months = ["янв.", "фев.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сен.", "окт.", "ноя.", "дек."];
+            const dateStr = `${today.getDate()} ${months[today.getMonth()]}`;
+
+            const newNote = {
+                id: Date.now(),
+                title: "",
+                content: "",
+                date: dateStr
+            };
+
+            notes.unshift(newNote);
+            saveToStorage();
+            openNote(newNote.id);
+        }
+
+        function openNote(id) {
+            currentNoteId = id;
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+
+            document.getElementById('note-title').value = note.title;
+            document.getElementById('note-content').value = note.content;
+            
+            historyStack = [note.content];
+
+            document.getElementById('list-screen').style.display = 'none';
+            document.getElementById('editor-screen').style.display = 'flex';
+            document.getElementById('note-content').focus();
+        }
+
+        function saveAndGoBack() {
+            if (currentNoteId !== null) {
+                const noteIndex = notes.findIndex(n => n.id === currentNoteId);
+                if (noteIndex !== -1) {
+                    const titleInput = document.getElementById('note-title').value.trim();
+                    const contentInput = document.getElementById('note-content').value;
+
+                    // Если и заголовок, и текст пустые — удаляем
+                    if (!titleInput && !contentInput) {
+                        notes.splice(noteIndex, 1);
+                    } else {
+                        notes[noteIndex].title = titleInput || contentInput.split('\n')[0].substring(0, 25) || "Новая заметка";
+                        notes[noteIndex].content = contentInput;
+
+                        const today = new Date();
+                        const months = ["янв.", "фев.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сен.", "окт.", "ноя.", "дек."];
+                        notes[noteIndex].date = `${today.getDate()} ${months[today.getMonth()]}`;
+                    }
+                    saveToStorage();
+                }
+            }
+            document.getElementById('editor-screen').style.display = 'none';
+            document.getElementById('list-screen').style.display = 'flex';
+            renderNotes();
+        }
+
+        function deleteCurrentNote() {
+            if (confirm("Удалить эту заметку?")) {
+                notes = notes.filter(n => n.id !== currentNoteId);
+                saveToStorage();
+                document.getElementById('editor-screen').style.display = 'none';
+                document.getElementById('list-screen').style.display = 'flex';
+                renderNotes();
+            }
+        }
+
+        function undoText() {
+            if (historyStack.length > 1) {
+                historyStack.pop();
+                document.getElementById('note-content').value = historyStack[historyStack.length - 1];
+            }
+        }
+
+        function insertCurrentDate() {
+            const text = document.getElementById('note-content');
+            const today = new Date();
+            const dateStr = `\n[${today.toLocaleDateString('ru-RU')}] `;
+            const pos = text.selectionStart;
+            text.value = text.value.substring(0, pos) + dateStr + text.value.substring(text.selectionEnd);
+            text.focus();
+        }
+
+        function toggleTheme() {
+            const isDark = document.body.classList.toggle('dark-theme');
+            localStorage.setItem('dark_theme', isDark);
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('my_notepad_notes', JSON.stringify(notes));
+        }
+
+        function exportData() {
+            const textToSave = notes.map(n => `=== ${n.title} (${n.date}) ===\n${n.content}\n\n`).join('');
+            const blob = new Blob([textToSave], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Записничок_Бэкап.txt`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
